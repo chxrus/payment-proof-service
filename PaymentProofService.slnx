@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PaymentProofService.Api/PaymentProofService.Api.csproj" />
+  </Folder>
+</Solution>
