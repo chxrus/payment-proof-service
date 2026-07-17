@@ -1,13 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using PaymentProofService.Api.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var postgresConnectionString = builder.Configuration.GetConnectionString("Postgres");
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddDbContext<PaymentProofDbContext>(options =>
+{
+    options.UsePaymentProofDatabase(postgresConnectionString);
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+await app.ApplyDatabaseMigrationsAsync();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
