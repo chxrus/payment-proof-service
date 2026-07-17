@@ -1,0 +1,51 @@
+﻿services:
+  candidate-service:
+    image: payment-proof-service-api
+    build:
+      context: .
+      dockerfile: src/PaymentProofService.Api/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      PROVIDER_URL: http://provider-simulator:8081
+      ConnectionStrings__Postgres: >-
+        Host=postgres;
+        Port=5432;
+        Database=payment_proof;
+        Username=payment_proof;
+        Password=${POSTGRES_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  provider-simulator:
+    image: ghcr.io/fintech-dev-lab/internship-provider-simulator:v0.2.0
+    environment:
+      CALLBACK_URL: http://candidate-service:8080/receipts
+    ports:
+      - "8081:8081"
+    depends_on:
+      - candidate-service
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: payment_proof
+      POSTGRES_USER: payment_proof
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U payment_proof -d payment_proof",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
