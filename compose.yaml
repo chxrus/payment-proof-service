@@ -13,7 +13,7 @@
         Port=5432;
         Database=payment_proof;
         Username=payment_proof;
-        Password=${POSTGRES_PASSWORD}
+        Password=${POSTGRES_PASSWORD:-change_me}
     ports:
       - "8080:8080"
     depends_on:
@@ -34,7 +34,7 @@
     environment:
       POSTGRES_DB: payment_proof
       POSTGRES_USER: payment_proof
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
     ports:
       - "5432:5432"
     volumes:
