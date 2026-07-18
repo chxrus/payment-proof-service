@@ -1,4 +1,3 @@
-using System.Globalization;
 using PaymentProofService.Api.Application.Abstractions.Persistence;
 using PaymentProofService.Api.Domain.Entities;
 
@@ -29,12 +28,6 @@ public sealed class CreateOperationHandler(
             return new CreateOperationResult.AlreadyExists();
         }
 
-        return new CreateOperationResult.Created(new CreateOperationResponse(
-            operation.OperationId,
-            operation.Amount.ToString("0.00", CultureInfo.InvariantCulture),
-            operation.Currency,
-            operation.Description,
-            operation.Status.ToString().ToUpperInvariant(),
-            operation.ProviderPaymentId));
+        return new CreateOperationResult.Created(OperationResponse.From(operation));
     }
 }

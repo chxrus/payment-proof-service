@@ -63,4 +63,26 @@ public sealed class PaymentOperation
     public IReadOnlyCollection<OperationEvent> Events => _events;
 
     public SubmissionIntent? SubmissionIntent { get; private set; }
+
+    public bool TrySubmit(DateTimeOffset submittedAt)
+    {
+        if (Status != OperationStatus.Created)
+        {
+            return false;
+        }
+
+        var previousStatus = Status;
+        Status = OperationStatus.Processing;
+        UpdatedAt = submittedAt;
+        SubmissionIntent = new SubmissionIntent(OperationId, submittedAt);
+        _events.Add(new OperationEvent(
+            OperationId,
+            OperationEventType.Submitted,
+            previousStatus,
+            OperationStatus.Processing,
+            "Operation submitted",
+            submittedAt));
+
+        return true;
+    }
 }

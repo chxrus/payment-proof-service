@@ -6,7 +6,7 @@ public abstract record CreateOperationResult
     {
     }
 
-    public sealed record Created(CreateOperationResponse Operation)
+    public sealed record Created(OperationResponse Operation)
         : CreateOperationResult;
 
     public sealed record AlreadyExists
