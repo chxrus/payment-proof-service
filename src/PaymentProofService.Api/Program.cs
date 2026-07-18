@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using PaymentProofService.Api.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
