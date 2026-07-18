@@ -34,4 +34,42 @@ public sealed class SubmissionIntent
     public DateTimeOffset? CompletedAt { get; private set; }
 
     public PaymentOperation Operation { get; private set; } = null!;
+
+    public void StartAttempt(DateTimeOffset attemptedAt)
+    {
+        Status = SubmissionIntentStatus.Dispatching;
+        AttemptCount++;
+        LastAttemptAt = attemptedAt;
+        UpdatedAt = attemptedAt;
+        LastError = null;
+    }
+
+    public void ScheduleRetry(DateTimeOffset nextAttemptAt, string error, DateTimeOffset updatedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(error);
+
+        Status = SubmissionIntentStatus.Pending;
+        NextAttemptAt = nextAttemptAt;
+        LastError = error;
+        UpdatedAt = updatedAt;
+    }
+
+    public void MarkSent(DateTimeOffset completedAt)
+    {
+        Status = SubmissionIntentStatus.Sent;
+        CompletedAt = completedAt;
+        UpdatedAt = completedAt;
+    }
+
+    public void ReturnToPending(DateTimeOffset nextAttemptAt)
+    {
+        if (Status != SubmissionIntentStatus.Dispatching)
+        {
+            return;
+        }
+
+        Status = SubmissionIntentStatus.Pending;
+        NextAttemptAt = nextAttemptAt;
+        UpdatedAt = nextAttemptAt;
+    }
 }

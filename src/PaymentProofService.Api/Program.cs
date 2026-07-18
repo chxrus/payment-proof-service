@@ -1,4 +1,5 @@
 using PaymentProofService.Api.Features.Operations;
+using PaymentProofService.Api.Features.PaymentDispatching;
 using PaymentProofService.Api.Infrastructure;
 using PaymentProofService.Api.Infrastructure.Persistence;
 
@@ -9,6 +10,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddOperationsFeature();
+builder.Services.AddPaymentDispatchingFeature();
 
 var app = builder.Build();
 

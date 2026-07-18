@@ -85,4 +85,17 @@ public sealed class PaymentOperation
 
         return true;
     }
+
+    public void SetProviderPaymentId(string providerPaymentId, DateTimeOffset updatedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerPaymentId);
+
+        if (ProviderPaymentId is not null && ProviderPaymentId != providerPaymentId)
+        {
+            throw new InvalidOperationException("Provider payment ID cannot be changed.");
+        }
+
+        ProviderPaymentId = providerPaymentId;
+        UpdatedAt = updatedAt;
+    }
 }
