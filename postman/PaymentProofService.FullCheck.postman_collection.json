@@ -1,0 +1,241 @@
+{
+  "info": {
+    "_postman_id": "a28221b9-21ac-4bf0-a447-cd6bb1a633d4",
+    "name": "Payment Proof Service - Full Check",
+    "description": "Полная smoke- и contract-проверка API. Запускайте коллекцию через Collection Runner после docker compose up --build. Квитанции в сценариях COMPLETED и REJECTED отправляются вручную сразу после submit; если симулятор успел прислать callback, запустите коллекцию с новой operationId ещё раз.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Returns healthy status', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json().status).to.eql('ok');",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/health"}
+    },
+    {
+      "name": "Create operation - 201",
+      "event": [
+        {"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
+          "pm.collectionVariables.set('operationId', `full-check-${Date.now()}`);",
+          "pm.collectionVariables.set('providerPaymentId', `manual-payment-${Date.now()}`);"
+        ]}},
+        {"listen": "test", "script": {"type": "text/javascript", "exec": [
+          "pm.test('Creates a RUB operation', () => {",
+          "  pm.response.to.have.status(201);",
+          "  const body = pm.response.json();",
+          "  pm.expect(body.operationId).to.eql(pm.collectionVariables.get('operationId'));",
+          "  pm.expect(body.amount).to.eql('1000.00');",
+          "  pm.expect(body.status).to.eql('CREATED');",
+          "});"
+        ]}}
+      ],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"amount\": \"1000.00\",\n  \"currency\": \"RUB\",\n  \"description\": \"Postman full check\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Create duplicate - 409",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects duplicate operation ID', () => pm.response.to.have.status(409));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"amount\": \"1000.00\",\n  \"currency\": \"RUB\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Get created operation - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Returns CREATED operation', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json().status).to.eql('CREATED');",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}"}
+    },
+    {
+      "name": "Submit operation - 202",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Queues the operation for dispatch', () => {",
+        "  pm.response.to.have.status(202);",
+        "  pm.expect(pm.response.json().status).to.eql('PROCESSING');",
+        "});"
+      ]}}],
+      "request": {"method": "POST", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}/submit"}
+    },
+    {
+      "name": "Submit again - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Returns current state without creating another intent', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(['PROCESSING', 'COMPLETED', 'REJECTED']).to.include(pm.response.json().status);",
+        "});"
+      ]}}],
+      "request": {"method": "POST", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}/submit"}
+    },
+    {
+      "name": "Apply completed receipt - 204",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Accepts a receipt', () => {",
+        "  pm.response.to.have.status(204);",
+        "});"
+      ]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"providerPaymentId\": \"{{providerPaymentId}}\",\n  \"result\": \"COMPLETED\",\n  \"message\": \"Payment completed by Postman check\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "Get completed operation - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Persists completed result', () => {",
+        "  pm.response.to.have.status(200);",
+        "  const body = pm.response.json();",
+        "  pm.expect(body.status).to.eql('COMPLETED');",
+        "  pm.expect(body.providerPaymentId).to.eql(pm.collectionVariables.get('providerPaymentId'));",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}"}
+    },
+    {
+      "name": "Get event history - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Contains creation, submission and completion events', () => {",
+        "  pm.response.to.have.status(200);",
+        "  const types = pm.response.json().map(event => event.type);",
+        "  pm.expect(types).to.include.members(['CREATED', 'SUBMITTED', 'COMPLETED']);",
+        "  const events = pm.response.json();",
+        "  pm.expect(events.map(event => event.eventId)).to.eql(events.map(event => event.eventId).sort((a, b) => a - b));",
+        "  pm.collectionVariables.set('completedEventCount', String(events.length));",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}/events"}
+    },
+    {
+      "name": "Repeat receipt - 204",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Ignores duplicate receipt', () => pm.response.to.have.status(204));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"providerPaymentId\": \"{{providerPaymentId}}\",\n  \"result\": \"COMPLETED\",\n  \"message\": \"Duplicate receipt\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "History after duplicate receipt - unchanged",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Does not create another transition for the same receipt', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json()).to.have.length(Number(pm.collectionVariables.get('completedEventCount')));",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}/events"}
+    },
+    {
+      "name": "Late opposite receipt - 204",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Ignores a late opposite result', () => pm.response.to.have.status(204));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"providerPaymentId\": \"{{providerPaymentId}}\",\n  \"result\": \"REJECTED\",\n  \"message\": \"Late opposite result\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "Completed operation remains final after opposite receipt",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Keeps COMPLETED and records ignored receipt', () => {",
+        "  pm.response.to.have.status(200);",
+        "  const events = pm.response.json();",
+        "  pm.expect(events.find(event => event.type === 'COMPLETED')).to.exist;",
+        "  pm.expect(events.find(event => event.type === 'RECEIPTIGNORED')).to.exist;",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/{{operationId}}/events"}
+    },
+    {
+      "name": "Conflicting provider payment ID - 409",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects a conflicting provider payment ID', () => pm.response.to.have.status(409));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"providerPaymentId\": \"conflict-payment-{{$timestamp}}\",\n  \"result\": \"COMPLETED\",\n  \"message\": \"Conflicting provider payment\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "Create rejected operation - 201",
+      "event": [
+        {"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
+          "pm.collectionVariables.set('rejectedOperationId', `rejected-check-${Date.now()}`);",
+          "pm.collectionVariables.set('rejectedProviderPaymentId', `rejected-payment-${Date.now()}`);"
+        ]}},
+        {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Creates a separate operation for rejected flow', () => pm.response.to.have.status(201));"]}}
+      ],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{rejectedOperationId}}\",\n  \"amount\": \"1.00\",\n  \"currency\": \"RUB\",\n  \"description\": \"Rejected flow\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Submit rejected operation - 202",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Queues rejected flow', () => pm.response.to.have.status(202));"]}}],
+      "request": {"method": "POST", "header": [], "url": "{{baseUrl}}/operations/{{rejectedOperationId}}/submit"}
+    },
+    {
+      "name": "Apply rejected receipt - 204",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Accepts REJECTED receipt', () => pm.response.to.have.status(204));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{rejectedOperationId}}\",\n  \"providerPaymentId\": \"{{rejectedProviderPaymentId}}\",\n  \"result\": \"REJECTED\",\n  \"message\": \"Rejected by Postman check\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "Get rejected operation - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Persists REJECTED result', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.json().status).to.eql('REJECTED');",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/{{rejectedOperationId}}"}
+    },
+    {
+      "name": "Unknown operation - 404",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Returns Not Found', () => pm.response.to.have.status(404));"]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/no-such-operation"}
+    },
+    {
+      "name": "Invalid amount - 400",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Validates amount', () => pm.response.to.have.status(400));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"invalid-{{$timestamp}}\",\n  \"amount\": \"0\",\n  \"currency\": \"RUB\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Invalid amount precision - 400",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects more than two decimal places', () => pm.response.to.have.status(400));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"invalid-scale-{{$timestamp}}\",\n  \"amount\": \"10.001\",\n  \"currency\": \"RUB\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Unsupported currency - 400",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects unsupported currency', () => pm.response.to.have.status(400));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"invalid-currency-{{$timestamp}}\",\n  \"amount\": \"10.00\",\n  \"currency\": \"USD\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Missing operation ID - 400",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Requires operationId', () => pm.response.to.have.status(400));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"amount\": \"10.00\",\n  \"currency\": \"RUB\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/operations"}
+    },
+    {
+      "name": "Submit unknown operation - 404",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Does not submit an unknown operation', () => pm.response.to.have.status(404));"]}}],
+      "request": {"method": "POST", "header": [], "url": "{{baseUrl}}/operations/no-such-operation/submit"}
+    },
+    {
+      "name": "Unknown operation events - 404",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Does not return events for an unknown operation', () => pm.response.to.have.status(404));"]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/operations/no-such-operation/events"}
+    },
+    {
+      "name": "Unknown receipt operation - 404",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects receipt for unknown operation', () => pm.response.to.have.status(404));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"no-such-operation\",\n  \"providerPaymentId\": \"no-such-payment\",\n  \"result\": \"COMPLETED\",\n  \"message\": \"Not found check\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "Invalid receipt result - 400",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Validates receipt result', () => pm.response.to.have.status(400));"]}}],
+      "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"providerPaymentId\": \"{{providerPaymentId}}\",\n  \"result\": \"UNKNOWN\",\n  \"message\": \"Invalid result\",\n  \"occurredAt\": \"{{$isoTimestamp}}\"\n}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/receipts"}
+    },
+    {
+      "name": "Metrics - 200",
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Exposes dispatch metrics in Prometheus format', () => {",
+        "  pm.response.to.have.status(200);",
+        "  pm.expect(pm.response.text()).to.include('payment_dispatch_unfinished_operations');",
+        "  pm.expect(pm.response.text()).to.include('payment_dispatch_retries_total');",
+        "});"
+      ]}}],
+      "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/metrics"}
+    }
+  ],
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080", "type": "string"},
+    {"key": "operationId", "value": "", "type": "string"},
+    {"key": "providerPaymentId", "value": "", "type": "string"},
+    {"key": "completedEventCount", "value": "", "type": "string"},
+    {"key": "rejectedOperationId", "value": "", "type": "string"},
+    {"key": "rejectedProviderPaymentId", "value": "", "type": "string"}
+  ]
+}
