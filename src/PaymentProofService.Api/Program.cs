@@ -1,15 +1,14 @@
+using PaymentProofService.Api.Features.Operations;
+using PaymentProofService.Api.Infrastructure;
 using PaymentProofService.Api.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var postgresConnectionString = builder.Configuration.GetConnectionString("Postgres");
-
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddDbContext<PaymentProofDbContext>(options =>
-{
-    options.UsePaymentProofDatabase(postgresConnectionString);
-});
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddOperationsFeature();
 
 var app = builder.Build();
 
