@@ -110,8 +110,7 @@ public sealed class SubmissionIntentRepository(PaymentProofDbContext dbContext) 
     }
 
     public Task<int> CountUnfinishedAsync(CancellationToken cancellationToken) =>
-        dbContext.SubmissionIntents.CountAsync(
-            intent => intent.Status == SubmissionIntentStatus.Pending
-                      || intent.Status == SubmissionIntentStatus.Dispatching,
+        dbContext.Operations.CountAsync(
+            operation => operation.Status == OperationStatus.Processing,
             cancellationToken);
 }
