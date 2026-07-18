@@ -24,5 +24,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/metrics", (DispatchMetrics metrics) =>
+    Results.Text(metrics.GetPrometheusPayload(), "text/plain; version=0.0.4"));
 
 app.Run();

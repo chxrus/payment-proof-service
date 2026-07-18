@@ -13,4 +13,6 @@ public interface ISubmissionIntentRepository
 
     Task ScheduleRetryAsync(Guid intentId, DateTimeOffset nextAttemptAt, string error,
         CancellationToken cancellationToken);
+
+    Task<int> CountUnfinishedAsync(CancellationToken cancellationToken);
 }

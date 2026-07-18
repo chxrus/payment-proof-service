@@ -108,4 +108,10 @@ public sealed class SubmissionIntentRepository(PaymentProofDbContext dbContext) 
         intent.ScheduleRetry(nextAttemptAt, error, nextAttemptAt);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public Task<int> CountUnfinishedAsync(CancellationToken cancellationToken) =>
+        dbContext.SubmissionIntents.CountAsync(
+            intent => intent.Status == SubmissionIntentStatus.Pending
+                      || intent.Status == SubmissionIntentStatus.Dispatching,
+            cancellationToken);
 }

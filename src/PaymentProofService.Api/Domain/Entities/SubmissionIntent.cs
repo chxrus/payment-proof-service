@@ -35,6 +35,18 @@ public sealed class SubmissionIntent
 
     public PaymentOperation Operation { get; private set; } = null!;
 
+    internal void AttachOperation(PaymentOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        if (operation.OperationId != OperationId)
+        {
+            throw new InvalidOperationException("Submission intent must belong to its operation.");
+        }
+
+        Operation = operation;
+    }
+
     public void StartAttempt(DateTimeOffset attemptedAt)
     {
         Status = SubmissionIntentStatus.Dispatching;

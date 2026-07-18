@@ -5,4 +5,7 @@
   <Folder Name="/src/">
     <Project Path="src/PaymentProofService.Api/PaymentProofService.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PaymentProofService.Tests/PaymentProofService.Tests.csproj" />
+  </Folder>
 </Solution>

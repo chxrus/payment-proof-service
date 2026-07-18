@@ -75,6 +75,7 @@ public sealed class PaymentOperation
         Status = OperationStatus.Processing;
         UpdatedAt = submittedAt;
         SubmissionIntent = new SubmissionIntent(OperationId, submittedAt);
+        SubmissionIntent.AttachOperation(this);
         _events.Add(new OperationEvent(
             OperationId,
             OperationEventType.Submitted,
