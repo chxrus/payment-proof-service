@@ -49,13 +49,36 @@ public sealed class SubmissionIntentRepository(PaymentProofDbContext dbContext) 
         CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var intent = await dbContext.SubmissionIntents
-            .Include(item => item.Operation)
-            .SingleOrDefaultAsync(item => item.Id == intentId, cancellationToken);
+        var operationId = await dbContext.SubmissionIntents
+            .AsNoTracking()
+            .Where(item => item.Id == intentId)
+            .Select(item => item.OperationId)
+            .SingleOrDefaultAsync(cancellationToken);
 
-        if (intent is not null)
+        if (operationId is null)
         {
-            intent.Operation.SetProviderPaymentId(providerPaymentId, completedAt);
+            await transaction.CommitAsync(cancellationToken);
+            return;
+        }
+
+        var operation = await dbContext.Operations
+            .FromSqlInterpolated(
+                $"SELECT * FROM operations WHERE operation_id = {operationId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+        var intent = await dbContext.SubmissionIntents
+            .FromSqlInterpolated(
+                $"SELECT * FROM submission_intents WHERE id = {intentId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (intent is not null && operation is not null)
+        {
+            // A callback may have committed before the provider's HTTP response.
+            // Its payment ID is authoritative, so never overwrite it with a late response.
+            if (operation.ProviderPaymentId is null)
+            {
+                operation.SetProviderPaymentId(providerPaymentId, completedAt);
+            }
+
             intent.MarkSent(completedAt);
             await dbContext.SaveChangesAsync(cancellationToken);
         }

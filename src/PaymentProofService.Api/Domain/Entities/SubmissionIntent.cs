@@ -48,6 +48,11 @@ public sealed class SubmissionIntent
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
 
+        if (Status != SubmissionIntentStatus.Dispatching)
+        {
+            return;
+        }
+
         Status = SubmissionIntentStatus.Pending;
         NextAttemptAt = nextAttemptAt;
         LastError = error;
@@ -56,6 +61,11 @@ public sealed class SubmissionIntent
 
     public void MarkSent(DateTimeOffset completedAt)
     {
+        if (Status == SubmissionIntentStatus.Sent)
+        {
+            return;
+        }
+
         Status = SubmissionIntentStatus.Sent;
         CompletedAt = completedAt;
         UpdatedAt = completedAt;

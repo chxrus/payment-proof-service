@@ -20,4 +20,12 @@ public interface IPaymentOperationRepository
         string operationId,
         DateTimeOffset submittedAt,
         CancellationToken cancellationToken);
+
+    Task<ReceiveReceiptOutcome> ReceiveReceiptAsync(
+        string operationId,
+        string providerPaymentId,
+        string result,
+        string message,
+        DateTimeOffset occurredAt,
+        CancellationToken cancellationToken);
 }

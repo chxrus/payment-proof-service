@@ -98,4 +98,64 @@ public sealed class PaymentOperation
         ProviderPaymentId = providerPaymentId;
         UpdatedAt = updatedAt;
     }
+
+    public ReceiptApplicationResult ApplyReceipt(
+        string providerPaymentId,
+        OperationStatus result,
+        string message,
+        DateTimeOffset occurredAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerPaymentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        if (result is not (OperationStatus.Completed or OperationStatus.Rejected))
+        {
+            throw new ArgumentOutOfRangeException(nameof(result), result, null);
+        }
+
+        if (ProviderPaymentId is not null && ProviderPaymentId != providerPaymentId)
+        {
+            return ReceiptApplicationResult.ProviderPaymentIdConflict;
+        }
+
+        ProviderPaymentId ??= providerPaymentId;
+
+        if (Status == result)
+        {
+            return ReceiptApplicationResult.Ignored;
+        }
+
+        if (Status is OperationStatus.Completed or OperationStatus.Rejected)
+        {
+            _events.Add(new OperationEvent(
+                OperationId,
+                OperationEventType.ReceiptIgnored,
+                Status,
+                Status,
+                message,
+                occurredAt));
+            UpdatedAt = occurredAt;
+            return ReceiptApplicationResult.Ignored;
+        }
+
+        if (Status != OperationStatus.Processing)
+        {
+            throw new InvalidOperationException("A receipt can be applied only to a processing operation.");
+        }
+
+        var previousStatus = Status;
+        Status = result;
+        UpdatedAt = occurredAt;
+        _events.Add(new OperationEvent(
+            OperationId,
+            result == OperationStatus.Completed
+                ? OperationEventType.Completed
+                : OperationEventType.Rejected,
+            previousStatus,
+            result,
+            message,
+            occurredAt));
+
+        return ReceiptApplicationResult.Applied;
+    }
 }
