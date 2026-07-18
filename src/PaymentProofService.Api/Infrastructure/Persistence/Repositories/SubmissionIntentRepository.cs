@@ -9,8 +9,16 @@ public sealed class SubmissionIntentRepository(PaymentProofDbContext dbContext) 
 {
     public async Task RecoverInterruptedDispatchesAsync(DateTimeOffset recoveredAt, CancellationToken cancellationToken)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var interrupted = await dbContext.SubmissionIntents
-            .Where(intent => intent.Status == SubmissionIntentStatus.Dispatching)
+            .FromSqlInterpolated($"""
+                                  SELECT submission_intents.*
+                                  FROM submission_intents
+                                  INNER JOIN operations ON operations.operation_id = submission_intents.operation_id
+                                  WHERE submission_intents.status = {"DISPATCHING"}
+                                     OR (submission_intents.status = {"SENT"} AND operations.status = {"PROCESSING"})
+                                  FOR UPDATE OF submission_intents
+                                  """)
             .ToListAsync(cancellationToken);
 
         foreach (var intent in interrupted)
@@ -19,6 +27,7 @@ public sealed class SubmissionIntentRepository(PaymentProofDbContext dbContext) 
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<SubmissionIntent?> ClaimNextAsync(DateTimeOffset now, CancellationToken cancellationToken)

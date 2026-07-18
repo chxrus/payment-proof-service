@@ -73,7 +73,7 @@ public sealed class SubmissionIntent
 
     public void ReturnToPending(DateTimeOffset nextAttemptAt)
     {
-        if (Status != SubmissionIntentStatus.Dispatching)
+        if (Status is not (SubmissionIntentStatus.Dispatching or SubmissionIntentStatus.Sent))
         {
             return;
         }
