@@ -50,5 +50,8 @@ public sealed class PaymentOperationConfiguration : IEntityTypeConfiguration<Pay
         builder.HasIndex(x => x.ProviderPaymentId)
             .IsUnique()
             .HasFilter("provider_payment_id IS NOT NULL");
+
+        builder.Navigation(x => x.Events)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

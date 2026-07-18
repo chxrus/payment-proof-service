@@ -4,6 +4,8 @@ namespace PaymentProofService.Api.Domain.Entities;
 
 public sealed class PaymentOperation
 {
+    private readonly List<OperationEvent> _events = [];
+
     private PaymentOperation()
     {
     }
@@ -40,6 +42,13 @@ public sealed class PaymentOperation
         Status = OperationStatus.Created;
         CreatedAt = createdAt;
         UpdatedAt = createdAt;
+        _events.Add(new OperationEvent(
+            operationId,
+            OperationEventType.Created,
+            fromStatus: null,
+            OperationStatus.Created,
+            "Operation created",
+            createdAt));
     }
 
     public string OperationId { get; private set; } = null!;
@@ -51,8 +60,7 @@ public sealed class PaymentOperation
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public ICollection<OperationEvent> Events { get; } =
-        new List<OperationEvent>();
+    public IReadOnlyCollection<OperationEvent> Events => _events;
 
     public SubmissionIntent? SubmissionIntent { get; private set; }
 }
