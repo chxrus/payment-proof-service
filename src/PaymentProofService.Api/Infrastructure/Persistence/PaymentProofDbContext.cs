@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using PaymentProofService.Api.Domain;
+using PaymentProofService.Api.Domain.Entities;
 
 namespace PaymentProofService.Api.Infrastructure.Persistence;
 

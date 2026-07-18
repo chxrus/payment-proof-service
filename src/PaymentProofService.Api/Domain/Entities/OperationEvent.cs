@@ -1,4 +1,6 @@
-namespace PaymentProofService.Api.Domain;
+using PaymentProofService.Api.Domain.Enums;
+
+namespace PaymentProofService.Api.Domain.Entities;
 
 public sealed class OperationEvent
 {
@@ -8,19 +10,23 @@ public sealed class OperationEvent
 
     public OperationEvent(
         string operationId,
-        string type,
+        OperationEventType type,
         OperationStatus? fromStatus,
         OperationStatus toStatus,
         string message,
         DateTimeOffset occurredAt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
 
         if (fromStatus.HasValue && !Enum.IsDefined(fromStatus.Value))
         {
             throw new ArgumentOutOfRangeException(nameof(fromStatus), fromStatus, null);
+        }
+
+        if (!Enum.IsDefined(type))
+        {
+            throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
 
         if (!Enum.IsDefined(toStatus))
@@ -38,11 +44,10 @@ public sealed class OperationEvent
 
     public long EventId { get; private set; }
     public string OperationId { get; private set; } = null!;
-    public string Type { get; private set; } = null!;
+    public OperationEventType Type { get; private set; }
     public OperationStatus? FromStatus { get; private set; }
     public OperationStatus ToStatus { get; private set; }
     public string Message { get; private set; } = null!;
-
     public DateTimeOffset OccurredAt { get; private set; }
 
     public PaymentOperation Operation { get; private set; } = null!;

@@ -1,4 +1,6 @@
-namespace PaymentProofService.Api.Domain;
+using PaymentProofService.Api.Domain.Enums;
+
+namespace PaymentProofService.Api.Domain.Entities;
 
 public sealed class PaymentOperation
 {

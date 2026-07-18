@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PaymentProofService.Api.Domain;
+using PaymentProofService.Api.Domain.Entities;
+using PaymentProofService.Api.Domain.Enums;
 using PaymentProofService.Api.Infrastructure.Persistence.Converters;
 
 namespace PaymentProofService.Api.Infrastructure.Persistence.Configurations;
@@ -18,6 +19,9 @@ public sealed class OperationEventConfiguration : IEntityTypeConfiguration<Opera
             .HasMaxLength(128);
 
         builder.Property(x => x.Type)
+            .HasConversion(
+                value => EnumStorage.ToUpperCase(value),
+                value => EnumStorage.ParseDefined<OperationEventType>(value))
             .HasMaxLength(64);
 
         builder.Property(x => x.FromStatus)

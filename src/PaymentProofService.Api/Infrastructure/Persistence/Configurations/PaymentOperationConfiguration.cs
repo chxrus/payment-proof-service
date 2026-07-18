@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PaymentProofService.Api.Domain;
+using PaymentProofService.Api.Domain.Entities;
+using PaymentProofService.Api.Domain.Enums;
 using PaymentProofService.Api.Infrastructure.Persistence.Converters;
 
 namespace PaymentProofService.Api.Infrastructure.Persistence.Configurations;

@@ -22,7 +22,7 @@ namespace PaymentProofService.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("PaymentProofService.Api.Domain.OperationEvent", b =>
+            modelBuilder.Entity("PaymentProofService.Api.Domain.Entities.OperationEvent", b =>
                 {
                     b.Property<long>("EventId")
                         .ValueGeneratedOnAdd()
@@ -73,7 +73,7 @@ namespace PaymentProofService.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("operation_events", (string)null);
                 });
 
-            modelBuilder.Entity("PaymentProofService.Api.Domain.PaymentOperation", b =>
+            modelBuilder.Entity("PaymentProofService.Api.Domain.Entities.PaymentOperation", b =>
                 {
                     b.Property<string>("OperationId")
                         .HasMaxLength(128)
@@ -133,7 +133,7 @@ namespace PaymentProofService.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("PaymentProofService.Api.Domain.SubmissionIntent", b =>
+            modelBuilder.Entity("PaymentProofService.Api.Domain.Entities.SubmissionIntent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -194,9 +194,9 @@ namespace PaymentProofService.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("submission_intents", (string)null);
                 });
 
-            modelBuilder.Entity("PaymentProofService.Api.Domain.OperationEvent", b =>
+            modelBuilder.Entity("PaymentProofService.Api.Domain.Entities.OperationEvent", b =>
                 {
-                    b.HasOne("PaymentProofService.Api.Domain.PaymentOperation", "Operation")
+                    b.HasOne("PaymentProofService.Api.Domain.Entities.PaymentOperation", "Operation")
                         .WithMany("Events")
                         .HasForeignKey("OperationId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -206,11 +206,11 @@ namespace PaymentProofService.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Operation");
                 });
 
-            modelBuilder.Entity("PaymentProofService.Api.Domain.SubmissionIntent", b =>
+            modelBuilder.Entity("PaymentProofService.Api.Domain.Entities.SubmissionIntent", b =>
                 {
-                    b.HasOne("PaymentProofService.Api.Domain.PaymentOperation", "Operation")
+                    b.HasOne("PaymentProofService.Api.Domain.Entities.PaymentOperation", "Operation")
                         .WithOne("SubmissionIntent")
-                        .HasForeignKey("PaymentProofService.Api.Domain.SubmissionIntent", "OperationId")
+                        .HasForeignKey("PaymentProofService.Api.Domain.Entities.SubmissionIntent", "OperationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_submission_intents_operations_operation_id");
@@ -218,7 +218,7 @@ namespace PaymentProofService.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Operation");
                 });
 
-            modelBuilder.Entity("PaymentProofService.Api.Domain.PaymentOperation", b =>
+            modelBuilder.Entity("PaymentProofService.Api.Domain.Entities.PaymentOperation", b =>
                 {
                     b.Navigation("Events");
 
