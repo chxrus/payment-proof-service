@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace PaymentProofService.Api.Controllers;
+namespace PaymentProofService.Api.Features.Health;
 
 [ApiController]
 [Route("health")]
